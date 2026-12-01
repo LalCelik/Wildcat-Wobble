@@ -17,6 +17,7 @@
 #include "motor.h"
 #include "encoder.h"
 #include "light.h"
+#include "oled.h"
 // #include "sound.h"
 
 // tilt angle in degrees (filtered)
@@ -36,6 +37,7 @@ APP_TIMER_DEF(light_timer);
 static void light_timer_callback(void* _unused) {
   float lux = light_read_lux();
   printf("Light: %.2f lux\n", lux);
+  oled_update_eyes(lux);
 }
 
 static void acc_timer_callback(void* _unused) {
@@ -161,6 +163,7 @@ int main(void) {
   printf("Board started!\n");
   run_IMU();
   light_init(&twi_mngr_instance);
+  oled_init(&twi_mngr_instance);
   motor_init();
   encoder_init();
   nrf_gpio_cfg_input(BTN_A, NRF_GPIO_PIN_NOPULL);
