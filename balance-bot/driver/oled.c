@@ -31,6 +31,13 @@
 #define EYE_Y        32
 #define EYE_RADIUS   24
 
+#define EYE_PIXELS_PER_UNIT  3.0f
+#define EYE_MAX_SHIFT        8
+
+static int eye_dy = 0;
+
+extern float theta;
+
 // Eye expressions
 typedef enum {
   EYES_OPEN,    // dark or regular light
@@ -124,32 +131,34 @@ static void draw_line(int x0, int y0, int x1, int y1) {
 }
 
 // Draw a big round eye with a shine on it
-static void draw_round_eye(int x) {
-  fill_circle(x, EYE_Y, EYE_RADIUS, true);
+static void draw_round_eye(int x,int y) {
+  fill_circle(x,y,EYE_RADIUS,true);
 
   // Two dark spots that look like light reflecting off the eye
-  fill_circle(x + 8, EYE_Y - 8, 7, false);
-  fill_circle(x - 9, EYE_Y + 9, 3, false);
+  fill_circle(x + 8,y - 8,7,false);
+  fill_circle(x - 9,y + 9,3,false);
 }
 
 // Clear the screen copy and draw the eyes into it
 static void draw_eyes(eyes_t eyes) {
   memset(screen, 0, sizeof(screen));
 
+  int y = EYE_Y + eye_dy;
+
   if (eyes == EYES_OPEN) {
-    draw_round_eye(LEFT_EYE_X);
-    draw_round_eye(RIGHT_EYE_X);
+    draw_round_eye(LEFT_EYE_X,y);
+    draw_round_eye(RIGHT_EYE_X,y);
   } else if (eyes == EYES_SQUINT) {
     // Round eyes with eyelids covering the top half
-    draw_round_eye(LEFT_EYE_X);
-    draw_round_eye(RIGHT_EYE_X);
-    fill_rect(0, 0, OLED_WIDTH, EYE_Y, false);
+    draw_round_eye(LEFT_EYE_X,y);
+    draw_round_eye(RIGHT_EYE_X,y);
+    fill_rect(0,0,OLED_WIDTH,y,false);
   } else {
     // Eyes squeezed shut, drawn as "> <"
-    draw_line(LEFT_EYE_X - 12, EYE_Y - 12, LEFT_EYE_X + 12, EYE_Y);
-    draw_line(LEFT_EYE_X - 12, EYE_Y + 12, LEFT_EYE_X + 12, EYE_Y);
-    draw_line(RIGHT_EYE_X + 12, EYE_Y - 12, RIGHT_EYE_X - 12, EYE_Y);
-    draw_line(RIGHT_EYE_X + 12, EYE_Y + 12, RIGHT_EYE_X - 12, EYE_Y);
+    draw_line(LEFT_EYE_X - 12,y - 12,LEFT_EYE_X + 12,y);
+    draw_line(LEFT_EYE_X - 12,y + 12,LEFT_EYE_X + 12,y);
+    draw_line(RIGHT_EYE_X + 12,y - 12,RIGHT_EYE_X - 12,y);
+    draw_line(RIGHT_EYE_X + 12,y + 12,RIGHT_EYE_X - 12,y);
   }
 }
 
@@ -197,11 +206,21 @@ void oled_update_eyes(float lux) {
     eyes = EYES_SQUINT;
   }
 
-  // Only redraw when the eyes change, since sending the screen holds up the balance loop for ~25 ms
-  if (eyes == current_eyes) {
+  int shift = (int)(theta * EYE_PIXELS_PER_UNIT);
+  if (shift > EYE_MAX_SHIFT) shift = EYE_MAX_SHIFT;
+  if (shift < -EYE_MAX_SHIFT) shift = -EYE_MAX_SHIFT;
+
+  if (eyes == current_eyes && shift == eye_dy) {
     return;
   }
+
+  // Only redraw when the eyes change, since sending the screen holds up the balance loop for ~25 ms
+  // if (eyes == current_eyes) {
+  //   return;
+  // }
+
   current_eyes = eyes;
+  eye_dy = shift;
   draw_eyes(eyes);
   send_screen();
 }
