@@ -22,8 +22,8 @@
 #define CONTROL_DATA  0x40  // pixels for the screen
 
 // Light levels (lux) where the eyes change. Tune these using the printed light values
-#define BRIGHT_LUX      1000.0f   // brighter than this -> eyes slightly closed
-#define TOO_BRIGHT_LUX  6000.0f  // brighter than this -> eyes squeezed shut
+#define BRIGHT_LUX      800.0f   // brighter than this -> eyes slightly closed
+#define TOO_BRIGHT_LUX  4000.0f  // brighter than this -> eyes squeezed shut
 
 // Where the eyes are drawn on the screen
 #define LEFT_EYE_X   32
