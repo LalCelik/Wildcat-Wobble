@@ -23,7 +23,7 @@
 
 // Light levels (lux) where the eyes change. Tune these using the printed light values
 #define BRIGHT_LUX      1000.0f   // brighter than this -> eyes slightly closed
-#define TOO_BRIGHT_LUX  10000.0f  // brighter than this -> eyes squeezed shut
+#define TOO_BRIGHT_LUX  6000.0f  // brighter than this -> eyes squeezed shut
 
 // Where the eyes are drawn on the screen
 #define LEFT_EYE_X   32

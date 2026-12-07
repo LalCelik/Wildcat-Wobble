@@ -18,7 +18,7 @@
 #include "encoder.h"
 #include "light.h"
 #include "oled.h"
-// #include "sound.h"
+#include "sound.h"
 
 // tilt angle in degrees (filtered)
 float theta = 0.0f;
@@ -129,7 +129,8 @@ static void acc_timer_callback(void* _unused) {
   }
 
   set_motor(u, UMAX);
-  // tilt_sound();
+  float accel_g = sqrtf(acc.x_axis * acc.x_axis + acc.y_axis * acc.y_axis + acc.z_axis * acc.z_axis);
+  tilt_sound(theta, -gyro.y_axis, accel_g);
 
   // print 5 times a second instead of every 5 ms loop (printing every loop slows the controller)
   static int print_count = 0;
@@ -164,6 +165,7 @@ int main(void) {
   run_IMU();
   light_init(&twi_mngr_instance);
   oled_init(&twi_mngr_instance);
+  sound_init();
   motor_init();
   encoder_init();
   nrf_gpio_cfg_input(BTN_A, NRF_GPIO_PIN_NOPULL);
