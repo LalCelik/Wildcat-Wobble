@@ -56,7 +56,7 @@
 
     static void slow_decay(float u, uint16_t comp) {
         // forwards or backwards motion:
-        // printf("u VALUUUEEE: u=%.3f \n\n", u);
+        // printf("u Value: u=%.3f \n\n", u);
 
         if (u < 0.0f) { // flipped for new motors (was u > 0)
             // printf("im going frwd");
@@ -136,7 +136,6 @@
         float comp = pwm_config.top_value * duty_cycle;
 
         // printf("comp: %.3f \n\n", comp);
-
 
         // forwards or backwards motion:
         slow_decay(u, comp);

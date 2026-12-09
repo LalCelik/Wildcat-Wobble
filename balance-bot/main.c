@@ -22,11 +22,6 @@
 
 // tilt angle in degrees (filtered)
 float theta = 0.0f;
-
-//#include "logger.h"
-
-// #define UMAX 20
-
 #define UMAX 34
 
 // Global variables
@@ -44,18 +39,7 @@ static void acc_timer_callback(void* _unused) {
   lsm303agr_measurement_t acc = lsm303agr_read_accelerometer();
   lsm303agr_measurement_t gyro = lsm303agr_read_gyroscope();
 
-  // printf("Acceleration (g): x=%.3f y=%.3f z=%.3f\n", acc.x_axis, acc.y_axis, acc.z_axis);
-
-  // printf("Tilt angle (phi): %.2f deg\n", tilt);
-
   float pitch = lsm303agr_pitch_angle(acc);
-
-  // printf("Pitch: %.2f deg  Roll: %.2f deg\n", pitch, lsm303agr_roll_angle(acc));
-
-  //rotation rate in degress per sec
-  // printf("Gyroscope (deg/s): x=%.3f y=%.3f z=%.3f\n\n", gyro.x_axis, gyro.y_axis, gyro.z_axis);
-
-
   static bool theta_init = false;
   
   if (!theta_init) {
@@ -64,20 +48,9 @@ static void acc_timer_callback(void* _unused) {
     theta_init = true;
   }
 
-  
   theta = 0.98f * (theta - gyro.y_axis * 0.005f) + 0.02f * pitch;
 
   static float u_avg = 0.0f;
-
-  static int dir_count = 0;
-  static int kick_left = 0;
-  static float kick_dir = 0.0f;
-  float kick_shift = 0.0f;
-  if (kick_left > 0) {
-    // kick_shift = kick_dir * 3.0f;
-    kick_shift = kick_dir * 0.0f;
-    kick_left--;
-  }
 
   //how far wheels turned since they were powered on
   float x = encoder_position();
@@ -99,8 +72,7 @@ static void acc_timer_callback(void* _unused) {
   //speed
   v = 0.8f * v + 0.2f * (x - x_prev) / 0.005f;
   x_prev = x;
-  float u = pid_loop(theta - kick_shift, -gyro.y_axis, v, x);
-
+  float u = pid_loop(theta, -gyro.y_axis, v, x);
 
   if (fabsf(theta) > 30.0f) {
     u = 0;
@@ -115,22 +87,8 @@ static void acc_timer_callback(void* _unused) {
   // set_motor(0.5f, 1.0f);
   u_avg = 0.99f * u_avg + 0.01f * u;
 
-  if (u > 0.0f) {
-    dir_count = (dir_count > 0) ? dir_count + 1 : 1;
-  } else if (u < 0.0f) {
-    dir_count = (dir_count < 0) ? dir_count - 1 : -1;
-  } else {
-    dir_count = 0;
-  }
-  if (kick_left == 0 && (dir_count >= 100 || dir_count <= -100)) {
-    kick_dir = (dir_count > 0) ? 1.0f : -1.0f;
-    kick_left = 10;
-    dir_count = 0;
-  }
-
   set_motor(u, UMAX);
-  float accel_g = sqrtf(acc.x_axis * acc.x_axis + acc.y_axis * acc.y_axis + acc.z_axis * acc.z_axis);
-  tilt_sound(theta, -gyro.y_axis, accel_g);
+  // tilt_sound();
 
   // print 5 times a second instead of every 5 ms loop (printing every loop slows the controller)
   static int print_count = 0;
@@ -158,19 +116,16 @@ void run_IMU(void){
   lsm303agr_init(&twi_mngr_instance);
 }
 
-
 // Read IMU -> Compute the angle -> Run PID -> motor_set()
 int main(void) {
   printf("Board started!\n");
   run_IMU();
   light_init(&twi_mngr_instance);
   oled_init(&twi_mngr_instance);
-  sound_init();
   motor_init();
   encoder_init();
   nrf_gpio_cfg_input(BTN_A, NRF_GPIO_PIN_NOPULL);
   nrf_gpio_cfg_input(BTN_B, NRF_GPIO_PIN_NOPULL);
-
 
   app_timer_init();
   app_timer_create(&acc_timer, APP_TIMER_MODE_REPEATED, acc_timer_callback);
@@ -182,7 +137,6 @@ int main(void) {
 
   // Loop forever
   while (1) {
-    // Don't put any code in here. Instead put periodic code in a callback using a timer.
     nrf_delay_ms(1000);
   }
 }
